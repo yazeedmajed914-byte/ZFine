@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر التطبيقات والألعاب — نمط Steam</title>
+  <style>
+    :root {
+      --bg-dark: #171a21;
+      --bg-panel: #1b2838;
+      --bg-card: #223246;
+      --accent: #66c0f4;
+      --accent-green: #a4d007;
+      --text-main: #c7d5e0;
+      --text-muted: #8f98a0;
+      --border: #2a3f5a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(180deg, #1b2838 0%, var(--bg-dark) 45%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--bg-dark);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input, select, button {
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #121a24;
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+
+    input {
+      min-width: 220px;
+    }
+
+    button {
+      cursor: pointer;
+      background: #2a475e;
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      background: #386080;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0e1621;
+      font-weight: 700;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: #82cef8;
+    }
+
+    .btn-owned {
+      background: #2f4d19;
+      color: #c5e846;
+      border-color: #4c7a26;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(27, 40, 56, 0.85);
+      padding: 12px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0e1621;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .banner {
+      height: 125px;
+      background: linear-gradient(135deg, #2b4c6f, #162436);
+      display: flex;
+      align-items: flex-end;
+      padding: 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .desc {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .discount-badge {
+      background: var(--accent-green);
+      color: #132100;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      margin-left: 6px;
+    }
+
+    .old-price {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin-left: 6px;
+    }
+
+    .final-price {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #101820;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 6px;
+      display: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">NEXUS<span>STORE</span></div>
+    <div class="nav-controls">
+      <input id="searchInput" type="search" placeholder="ابحث عن لعبة أو تطبيق..." />
+      <select id="categorySelect">
+        <option value="الكل">كل التصنيفات</option>
+        <option value="سباقات">سباقات</option>
+        <option value="إنتاجية">إنتاجية</option>
+        <option value="مغامرات">مغامرات</option>
+        <option value="تصميم">تصميم</option>
+      </select>
+      <button id="checkoutBtn" class="btn-primary">إتمام السلة (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab-btn active" data-filter="all">المتجر</button>
+        <button class="tab-btn" data-filter="owned">مكتبتي</button>
+        <button class="tab-btn" data-filter="deals">العروض</button>
+        <button class="tab-btn" data-filter="free">مجاني</button>
+      </div>
+      <div id="statusSummary" style="font-size: 0.88rem; color: var(--text-muted);"></div>
+    </div>
+
+    <section id="appsGrid" class="grid"></section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentFilter = "all";
+    const appsGrid = document.getElementById("appsGrid");
+    const searchInput = document.getElementById("searchInput");
+    const categorySelect = document.getElementById("categorySelect");
+    const cartCountEl = document.getElementById("cartCount");
+    const statusSummary = document.getElementById("statusSummary");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      setTimeout(() => {
+        toastEl.style.display = "none";
+      }, 2500);
+    }
+
+    async function loadApps() {
+      const params = new URLSearchParams({
+        q: searchInput.value,
+        category: categorySelect.value,
+        filter: currentFilter
+      });
+
+      const res = await fetch(`/api/apps?${params.toString()}`);
+      const apps = await res.json();
+
+      // تحديث عداد السلة من كامل الكتالوج
+      const allRes = await fetch("/api/apps");
+      const allApps = await allRes.json();
+      cartCountEl.textContent = allApps.filter((a) => a.inCart).length;
+
+      statusSummary.textContent = `عدد العناصر المعروضة: ${apps.length}`;
+      renderApps(apps);
+    }
+
+    function renderApps(apps) {
+      if (!apps.length) {
+        appsGrid.innerHTML = `<p>لا توجد نتائج مطابقة للبحث الحالي.</p>`;
+        return;
+      }
+
+      appsGrid.innerHTML = apps
+        .map((app) => {
+          const priceHtml =
+            app.price === 0
+              ? `<span class="final-price">مجاني</span>`
+              : app.discount > 0
+              ? `
+                <span class="discount-badge">-${app.discount}%</span>
+                <span class="old-price">$${app.price.toFixed(2)}</span>
+                <span class="final-price">$${app.finalPrice.toFixed(2)}</span>
+              `
+              : `<span class="final-price">$${app.price.toFixed(2)}</span>`;
+
+          let actionBtn = "";
+          if (app.owned) {
+            actionBtn = `<button class="btn-owned" onclick="launchApp(${app.id}, '${app.title}')">تشغيل</button>`;
+          } else if (app.price === 0) {
+            actionBtn = `<button class="btn-primary" onclick="claimFree(${app.id})">إضافة للمكتبة</button>`;
+          } else {
+            actionBtn = `<button onclick="toggleCart(${app.id})">${app.inCart ? "في السلة ✓" : "أضف للسلة"}</button>`;
+          }
+
+          return `
+            <article class="card">
+              <div class="banner">${app.title}</div>
+              <div class="card-body">
+                <div class="meta">
+                  <span>${app.category} • ${app.platform}</span>
+                  <span>★ ${app.rating}</span>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--text-muted);">المطور: ${app.developer}</div>
+                <p class="desc">${app.description}</p>
+                <div class="price-row">
+                  <div>${priceHtml}</div>
+                  ${actionBtn}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function toggleCart(id) {
+      const res = await fetch(`/api/apps/${id}/cart`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.message);
+      showToast(data.inCart ? `تمت إضافة "${data.title}" للسلة` : `تمت إزالة "${data.title}" من السلة`);
+      loadApps();
+    }
+
+    async function claimFree(id) {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appId: id })
+      });
+      const data = await res.json();
+      showToast(data.message);
+      loadApps();
+    }
+
+    async function launchApp(id, title) {
+      showToast(`جاري تحضير تشغيل "${title}" من مكتبتك...`);
+    }
+
+    document.getElementById("checkoutBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/checkout", { method: "POST" });
+      const data = await res.json();
+      showToast(data.message);
+      loadApps();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        loadApps();
+      });
+    });
+
+    searchInput.addEventListener("input", loadApps);
+    categorySelect.addEventListener("change", loadApps);
+
+    loadApps();
+  </script>
+</body>
+</html>
