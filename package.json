@@ -1,7 +1,7 @@
 {
-  "name": "steam-like-store-real-payments",
-  "version": "1.1.0",
-  "description": "متجر تطبيقات وألعاب بنمط شبيه بستيم مع نشر الألعاب ودعم 4 أنظمة ودفع حقيقي",
+  "name": "zfine-store",
+  "version": "1.2.0",
+  "description": "متجر ZFine للألعاب والتطبيقات مع رفع أي ملف وتعدد الأنظمة ودفع حقيقي",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -10,6 +10,7 @@
   "dependencies": {
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
     "stripe": "^17.5.0"
   }
 }
