@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متجر التطبيقات والألعاب — نمط Steam</title>
+  <title>NEXUS STORE — متجر ألعاب وتطبيقات بـ 4 أنظمة</title>
+  <script src="https://js.stripe.com/v3/"></script>
   <style>
     :root {
       --bg-dark: #171a21;
@@ -35,19 +36,18 @@
       padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 14px;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
     }
 
     .brand {
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: 800;
       color: #fff;
-      letter-spacing: 0.5px;
     }
 
     .brand span {
@@ -61,17 +61,17 @@
       align-items: center;
     }
 
-    input, select, button {
-      border-radius: 4px;
+    input, select, textarea, button {
+      border-radius: 5px;
       border: 1px solid var(--border);
       background: #121a24;
       color: #fff;
       padding: 8px 12px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
 
     input {
-      min-width: 220px;
+      min-width: 190px;
     }
 
     button {
@@ -95,6 +95,13 @@
       background: #82cef8;
     }
 
+    .btn-publish {
+      background: #2b593f;
+      border-color: #41855e;
+      color: #d9f9e6;
+      font-weight: 700;
+    }
+
     .btn-owned {
       background: #2f4d19;
       color: #c5e846;
@@ -102,9 +109,40 @@
     }
 
     .container {
-      max-width: 1180px;
-      margin: 24px auto;
+      max-width: 1220px;
+      margin: 22px auto;
       padding: 0 20px;
+    }
+
+    .platforms-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .platform-box {
+      background: rgba(27, 40, 56, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .platform-box.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .platform-box img {
+      width: 42px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #0f1620;
     }
 
     .toolbar {
@@ -134,14 +172,14 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 18px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 7px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -149,7 +187,7 @@
     }
 
     .banner {
-      height: 125px;
+      height: 118px;
       background: linear-gradient(135deg, #2b4c6f, #162436);
       display: flex;
       align-items: flex-end;
@@ -174,6 +212,32 @@
       color: var(--text-muted);
     }
 
+    .os-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .os-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #14202e;
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      color: #dce8f2;
+    }
+
+    .os-tag img {
+      width: 16px;
+      height: 16px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+
     .desc {
       font-size: 0.88rem;
       line-height: 1.5;
@@ -184,6 +248,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-top: auto;
       padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -211,6 +276,66 @@
       font-weight: 700;
     }
 
+    /* نوافذ منبثقة للنشر والدفع */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 15, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .platform-checks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #121a24;
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 0.86rem;
+    }
+
+    #card-element {
+      background: #121a24;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 5px;
+    }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -221,7 +346,8 @@
       padding: 12px 16px;
       border-radius: 6px;
       display: none;
-      z-index: 50;
+      z-index: 60;
+      max-width: 380px;
     }
   </style>
 </head>
@@ -235,13 +361,20 @@
         <option value="سباقات">سباقات</option>
         <option value="إنتاجية">إنتاجية</option>
         <option value="مغامرات">مغامرات</option>
+        <option value="أكشن">أكشن</option>
         <option value="تصميم">تصميم</option>
       </select>
-      <button id="checkoutBtn" class="btn-primary">إتمام السلة (<span id="cartCount">0</span>)</button>
+      <button id="openPublishBtn" class="btn-publish">+ نشر لعبة / تطبيق</button>
+      <button id="openCheckoutBtn" class="btn-primary">
+        الدفع والسلة (<span id="cartCount">0</span>)
+      </button>
     </div>
   </header>
 
   <main class="container">
+    <!-- الأنظمة الأربعة مع صورها للتصفية السريعة -->
+    <section id="platformsStrip" class="platforms-strip"></section>
+
     <div class="toolbar">
       <div class="tabs">
         <button class="tab-btn active" data-filter="all">المتجر</button>
@@ -255,11 +388,94 @@
     <section id="appsGrid" class="grid"></section>
   </main>
 
+  <!-- نافذة نشر لعبة أو تطبيق -->
+  <div id="publishModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>نشر لعبة أو تطبيق جديد</h3>
+        <button id="closePublishBtn">إغلاق</button>
+      </div>
+
+      <form id="publishForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group">
+          <label>اسم اللعبة أو التطبيق *</label>
+          <input id="pubTitle" required placeholder="مثال: Shadow Odyssey" />
+        </div>
+
+        <div class="form-group">
+          <label>اسم المطور / الناشر *</label>
+          <input id="pubDeveloper" required placeholder="اسمك أو اسم الاستوديو" />
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>التصنيف</label>
+            <select id="pubCategory">
+              <option value="مغامرات">مغامرات</option>
+              <option value="سباقات">سباقات</option>
+              <option value="أكشن">أكشن</option>
+              <option value="إنتاجية">إنتاجية</option>
+              <option value="تصميم">تصميم</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>السعر ($)</label>
+            <input id="pubPrice" type="number" step="0.01" min="0" value="9.99" />
+          </div>
+          <div class="form-group">
+            <label>الخصم (%)</label>
+            <input id="pubDiscount" type="number" min="0" max="90" value="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>الأنظمة المدعومة (اختر نظامًا أو أكثر) *</label>
+          <div id="pubPlatforms" class="platform-checks"></div>
+        </div>
+
+        <div class="form-group">
+          <label>الوصف</label>
+          <textarea id="pubDescription" rows="3" placeholder="اكتب نبذة مختصرة عن اللعبة أو التطبيق..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">نشر الآن في المتجر</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة الدفع الحقيقي -->
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>إتمام الشراء والدفع</h3>
+        <button id="closeCheckoutBtn">إغلاق</button>
+      </div>
+
+      <div id="checkoutItemsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="checkoutTotal" style="font-weight:700; color:var(--accent); font-size:1.05rem;"></div>
+      <div id="paymentStatusNote" style="font-size:0.84rem; color:#f5c26b;"></div>
+
+      <div id="stripeSection" style="display:none; flex-direction:column; gap:10px;">
+        <label>بيانات البطاقة البنكية (Stripe)</label>
+        <div id="card-element"></div>
+      </div>
+
+      <button id="payNowBtn" class="btn-primary">تأكيد الدفع وإضافة للمكتبة</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
+    let platformsConfig = [];
+    let selectedPlatform = "all";
     let currentFilter = "all";
+    let stripeInstance = null;
+    let cardElement = null;
+    let currentIntentData = null;
+
     const appsGrid = document.getElementById("appsGrid");
+    const platformsStrip = document.getElementById("platformsStrip");
     const searchInput = document.getElementById("searchInput");
     const categorySelect = document.getElementById("categorySelect");
     const cartCountEl = document.getElementById("cartCount");
@@ -271,51 +487,126 @@
       toastEl.style.display = "block";
       setTimeout(() => {
         toastEl.style.display = "none";
-      }, 2500);
+      }, 3200);
+    }
+
+    async function initConfig() {
+      const res = await fetch("/api/config");
+      const cfg = await res.json();
+      platformsConfig = cfg.platforms || [];
+
+      if (cfg.stripeConfigured && cfg.stripePublishableKey) {
+        stripeInstance = Stripe(cfg.stripePublishableKey);
+        const elements = stripeInstance.elements();
+        cardElement = elements.create("card");
+        cardElement.mount("#card-element");
+        document.getElementById("stripeSection").style.display = "flex";
+      }
+
+      renderPlatformsStrip();
+      renderPublishPlatformChecks();
+    }
+
+    function renderPlatformsStrip() {
+      const allCard = `
+        <div class="platform-box ${selectedPlatform === "all" ? "active" : ""}" onclick="selectPlatform('all')">
+          <div><strong>كل الأنظمة (4)</strong><div style="font-size:0.78rem; color:var(--text-muted);">عرض جميع المنصات</div></div>
+        </div>
+      `;
+
+      const itemsHtml = platformsConfig
+        .map(
+          (p) => `
+          <div class="platform-box ${selectedPlatform === p.key ? "active" : ""}" onclick="selectPlatform('${p.key}')">
+            <img src="${p.image}" alt="${p.label}" />
+            <div>
+              <strong>${p.label}</strong>
+              <div style="font-size:0.76rem; color:var(--text-muted);">تصفية حسب النظام</div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      platformsStrip.innerHTML = allCard + itemsHtml;
+    }
+
+    function renderPublishPlatformChecks() {
+      const container = document.getElementById("pubPlatforms");
+      container.innerHTML = platformsConfig
+        .map(
+          (p) => `
+          <label class="check-item">
+            <input type="checkbox" name="pubPlatform" value="${p.key}" checked />
+            <img src="${p.image}" alt="${p.label}" style="width:20px; height:20px; border-radius:4px;" />
+            <span>${p.label}</span>
+          </label>
+        `
+        )
+        .join("");
+    }
+
+    function selectPlatform(key) {
+      selectedPlatform = key;
+      renderPlatformsStrip();
+      loadApps();
     }
 
     async function loadApps() {
       const params = new URLSearchParams({
         q: searchInput.value,
         category: categorySelect.value,
-        filter: currentFilter
+        filter: currentFilter,
+        platform: selectedPlatform
       });
 
-      const res = await fetch(`/api/apps?${params.toString()}`);
+      const [res, allRes] = await Promise.all([
+        fetch(`/api/apps?${params.toString()}`),
+        fetch("/api/apps")
+      ]);
+
       const apps = await res.json();
-
-      // تحديث عداد السلة من كامل الكتالوج
-      const allRes = await fetch("/api/apps");
       const allApps = await allRes.json();
-      cartCountEl.textContent = allApps.filter((a) => a.inCart).length;
 
+      cartCountEl.textContent = allApps.filter((a) => a.inCart && !a.owned).length;
       statusSummary.textContent = `عدد العناصر المعروضة: ${apps.length}`;
       renderApps(apps);
     }
 
     function renderApps(apps) {
       if (!apps.length) {
-        appsGrid.innerHTML = `<p>لا توجد نتائج مطابقة للبحث الحالي.</p>`;
+        appsGrid.innerHTML = `<p>لا توجد نتائج مطابقة للبحث أو التصفية الحالية.</p>`;
         return;
       }
 
       appsGrid.innerHTML = apps
         .map((app) => {
           const priceHtml =
-            app.price === 0
+            app.finalPrice === 0
               ? `<span class="final-price">مجاني</span>`
               : app.discount > 0
               ? `
                 <span class="discount-badge">-${app.discount}%</span>
-                <span class="old-price">$${app.price.toFixed(2)}</span>
-                <span class="final-price">$${app.finalPrice.toFixed(2)}</span>
+                <span class="old-price">$${Number(app.price).toFixed(2)}</span>
+                <span class="final-price">$${Number(app.finalPrice).toFixed(2)}</span>
               `
-              : `<span class="final-price">$${app.price.toFixed(2)}</span>`;
+              : `<span class="final-price">$${Number(app.finalPrice).toFixed(2)}</span>`;
+
+          const osHtml = (app.platformDetails || [])
+            .map(
+              (p) => `
+              <span class="os-tag">
+                <img src="${p.image}" alt="${p.label}" />
+                ${p.label}
+              </span>
+            `
+            )
+            .join("");
 
           let actionBtn = "";
           if (app.owned) {
-            actionBtn = `<button class="btn-owned" onclick="launchApp(${app.id}, '${app.title}')">تشغيل</button>`;
-          } else if (app.price === 0) {
+            actionBtn = `<button class="btn-owned" onclick="launchApp('${app.title.replace(/'/g, "\\'")}')">تشغيل</button>`;
+          } else if (app.finalPrice === 0) {
             actionBtn = `<button class="btn-primary" onclick="claimFree(${app.id})">إضافة للمكتبة</button>`;
           } else {
             actionBtn = `<button onclick="toggleCart(${app.id})">${app.inCart ? "في السلة ✓" : "أضف للسلة"}</button>`;
@@ -326,10 +617,11 @@
               <div class="banner">${app.title}</div>
               <div class="card-body">
                 <div class="meta">
-                  <span>${app.category} • ${app.platform}</span>
+                  <span>${app.category}</span>
                   <span>★ ${app.rating}</span>
                 </div>
-                <div style="font-size: 0.82rem; color: var(--text-muted);">المطور: ${app.developer}</div>
+                <div style="font-size:0.82rem; color:var(--text-muted);">الناشر: ${app.developer}</div>
+                <div class="os-badges">${osHtml}</div>
                 <p class="desc">${app.description}</p>
                 <div class="price-row">
                   <div>${priceHtml}</div>
@@ -351,24 +643,96 @@
     }
 
     async function claimFree(id) {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appId: id })
-      });
+      const res = await fetch(`/api/apps/${id}/claim-free`, { method: "POST" });
       const data = await res.json();
       showToast(data.message);
       loadApps();
     }
 
-    async function launchApp(id, title) {
-      showToast(`جاري تحضير تشغيل "${title}" من مكتبتك...`);
+    function launchApp(title) {
+      showToast(`جاري تشغيل "${title}" من مكتبتك...`);
     }
 
-    document.getElementById("checkoutBtn").addEventListener("click", async () => {
-      const res = await fetch("/api/checkout", { method: "POST" });
+    // نشر لعبة جديدة
+    const publishModal = document.getElementById("publishModal");
+    document.getElementById("openPublishBtn").addEventListener("click", () => publishModal.classList.add("open"));
+    document.getElementById("closePublishBtn").addEventListener("click", () => publishModal.classList.remove("open"));
+
+    document.getElementById("publishForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const checkedPlatforms = Array.from(document.querySelectorAll('input[name="pubPlatform"]:checked')).map(
+        (el) => el.value
+      );
+
+      const payload = {
+        title: document.getElementById("pubTitle").value,
+        developer: document.getElementById("pubDeveloper").value,
+        category: document.getElementById("pubCategory").value,
+        price: document.getElementById("pubPrice").value,
+        discount: document.getElementById("pubDiscount").value,
+        description: document.getElementById("pubDescription").value,
+        platforms: checkedPlatforms
+      };
+
+      const res = await fetch("/api/apps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
       const data = await res.json();
+      if (!res.ok) return showToast(data.message);
+
+      publishModal.classList.remove("open");
+      e.target.reset();
       showToast(data.message);
+      loadApps();
+    });
+
+    // نافذة الدفع الحقيقي
+    const checkoutModal = document.getElementById("checkoutModal");
+    document.getElementById("closeCheckoutBtn").addEventListener("click", () => checkoutModal.classList.remove("open"));
+
+    document.getElementById("openCheckoutBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/payments/create-intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.message);
+
+      currentIntentData = data;
+      document.getElementById("checkoutItemsList").innerHTML = data.items
+        .map((i) => `<div style="display:flex; justify-content:space-between;"><span>${i.title}</span><strong>$${i.price.toFixed(2)}</strong></div>`)
+        .join("");
+      document.getElementById("checkoutTotal").textContent = `الإجمالي المطلوب دفعه: $${data.amount.toFixed(2)} USD`;
+      document.getElementById("paymentStatusNote").textContent = data.warning || "";
+      checkoutModal.classList.add("open");
+    });
+
+    document.getElementById("payNowBtn").addEventListener("click", async () => {
+      if (!currentIntentData) return;
+
+      if (!currentIntentData.simulated && stripeInstance && cardElement) {
+        const result = await stripeInstance.confirmCardPayment(currentIntentData.clientSecret, {
+          payment_method: { card: cardElement }
+        });
+        if (result.error) {
+          return showToast(`فشل الدفع: ${result.error.message}`);
+        }
+      }
+
+      const confirmRes = await fetch("/api/payments/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentId: currentIntentData.paymentId })
+      });
+      const confirmData = await confirmRes.json();
+      if (!confirmRes.ok) return showToast(confirmData.message);
+
+      checkoutModal.classList.remove("open");
+      currentIntentData = null;
+      showToast(confirmData.message);
       loadApps();
     });
 
@@ -384,7 +748,10 @@
     searchInput.addEventListener("input", loadApps);
     categorySelect.addEventListener("change", loadApps);
 
-    loadApps();
+    (async () => {
+      await initConfig();
+      await loadApps();
+    })();
   </script>
 </body>
 </html>
