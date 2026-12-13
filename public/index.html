@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS STORE — متجر ألعاب وتطبيقات بـ 4 أنظمة</title>
+  <title>ZFine — متجر الألعاب والتطبيقات</title>
   <script src="https://js.stripe.com/v3/"></script>
   <style>
     :root {
@@ -45,9 +45,10 @@
     }
 
     .brand {
-      font-size: 1.25rem;
-      font-weight: 800;
+      font-size: 1.35rem;
+      font-weight: 900;
       color: #fff;
+      letter-spacing: 0.6px;
     }
 
     .brand span {
@@ -70,8 +71,8 @@
       font-size: 0.9rem;
     }
 
-    input {
-      min-width: 190px;
+    input[type="search"], input[type="text"], input[type="number"] {
+      min-width: 180px;
     }
 
     button {
@@ -106,6 +107,13 @@
       background: #2f4d19;
       color: #c5e846;
       border-color: #4c7a26;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      font-weight: 700;
     }
 
     .container {
@@ -187,7 +195,7 @@
     }
 
     .banner {
-      height: 118px;
+      height: 112px;
       background: linear-gradient(135deg, #2b4c6f, #162436);
       display: flex;
       align-items: flex-end;
@@ -238,6 +246,16 @@
       border-radius: 3px;
     }
 
+    .file-pill {
+      background: #132232;
+      border: 1px dashed #3b5c7d;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      color: #9fd6f7;
+      word-break: break-all;
+    }
+
     .desc {
       font-size: 0.88rem;
       line-height: 1.5;
@@ -276,7 +294,19 @@
       font-weight: 700;
     }
 
-    /* نوافذ منبثقة للنشر والدفع */
+    .empty-box {
+      grid-column: 1 / -1;
+      background: rgba(27, 40, 56, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 36px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -294,7 +324,7 @@
 
     .modal {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -347,15 +377,15 @@
       border-radius: 6px;
       display: none;
       z-index: 60;
-      max-width: 380px;
+      max-width: 390px;
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">NEXUS<span>STORE</span></div>
+    <div class="brand">Z<span>FINE</span></div>
     <div class="nav-controls">
-      <input id="searchInput" type="search" placeholder="ابحث عن لعبة أو تطبيق..." />
+      <input id="searchInput" type="search" placeholder="ابحث في ZFine..." />
       <select id="categorySelect">
         <option value="الكل">كل التصنيفات</option>
         <option value="سباقات">سباقات</option>
@@ -372,12 +402,11 @@
   </header>
 
   <main class="container">
-    <!-- الأنظمة الأربعة مع صورها للتصفية السريعة -->
     <section id="platformsStrip" class="platforms-strip"></section>
 
     <div class="toolbar">
       <div class="tabs">
-        <button class="tab-btn active" data-filter="all">المتجر</button>
+        <button class="tab-btn active" data-filter="all">متجر ZFine</button>
         <button class="tab-btn" data-filter="owned">مكتبتي</button>
         <button class="tab-btn" data-filter="deals">العروض</button>
         <button class="tab-btn" data-filter="free">مجاني</button>
@@ -388,29 +417,35 @@
     <section id="appsGrid" class="grid"></section>
   </main>
 
-  <!-- نافذة نشر لعبة أو تطبيق -->
+  <!-- نافذة نشر لعبة أو تطبيق مع إرفاق أي ملف -->
   <div id="publishModal" class="modal-backdrop">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3>نشر لعبة أو تطبيق جديد</h3>
+        <h3>نشر في متجر ZFine</h3>
         <button id="closePublishBtn">إغلاق</button>
       </div>
 
-      <form id="publishForm" style="display:flex; flex-direction:column; gap:12px;">
+      <form id="publishForm" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:12px;">
         <div class="form-group">
           <label>اسم اللعبة أو التطبيق *</label>
-          <input id="pubTitle" required placeholder="مثال: Shadow Odyssey" />
+          <input id="pubTitle" name="title" type="text" required placeholder="اكتب اسم اللعبة أو التطبيق" />
         </div>
 
         <div class="form-group">
           <label>اسم المطور / الناشر *</label>
-          <input id="pubDeveloper" required placeholder="اسمك أو اسم الاستوديو" />
+          <input id="pubDeveloper" name="developer" type="text" required placeholder="اسمك أو اسم فريقك" />
+        </div>
+
+        <div class="form-group">
+          <label>ملف اللعبة أو التطبيق (apk, ipa, exe, deb, zip أو أي ملف بالعالم) *</label>
+          <input id="pubFile" name="gameFile" type="file" accept="*/*" required />
+          <small id="selectedFileInfo" style="color: var(--text-muted); font-size: 0.78rem;"></small>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
           <div class="form-group">
             <label>التصنيف</label>
-            <select id="pubCategory">
+            <select id="pubCategory" name="category">
               <option value="مغامرات">مغامرات</option>
               <option value="سباقات">سباقات</option>
               <option value="أكشن">أكشن</option>
@@ -420,11 +455,11 @@
           </div>
           <div class="form-group">
             <label>السعر ($)</label>
-            <input id="pubPrice" type="number" step="0.01" min="0" value="9.99" />
+            <input id="pubPrice" name="price" type="number" step="0.01" min="0" value="0" />
           </div>
           <div class="form-group">
             <label>الخصم (%)</label>
-            <input id="pubDiscount" type="number" min="0" max="90" value="0" />
+            <input id="pubDiscount" name="discount" type="number" min="0" max="90" value="0" />
           </div>
         </div>
 
@@ -435,19 +470,19 @@
 
         <div class="form-group">
           <label>الوصف</label>
-          <textarea id="pubDescription" rows="3" placeholder="اكتب نبذة مختصرة عن اللعبة أو التطبيق..."></textarea>
+          <textarea id="pubDescription" name="description" rows="3" placeholder="اكتب وصفًا مختصرًا للملف واللعبة..."></textarea>
         </div>
 
-        <button type="submit" class="btn-primary">نشر الآن في المتجر</button>
+        <button type="submit" class="btn-primary">رفع ونشر في ZFine</button>
       </form>
     </div>
   </div>
 
-  <!-- نافذة الدفع الحقيقي -->
+  <!-- نافذة الدفع -->
   <div id="checkoutModal" class="modal-backdrop">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3>إتمام الشراء والدفع</h3>
+        <h3>إتمام الدفع — ZFine</h3>
         <button id="closeCheckoutBtn">إغلاق</button>
       </div>
 
@@ -487,7 +522,15 @@
       toastEl.style.display = "block";
       setTimeout(() => {
         toastEl.style.display = "none";
-      }, 3200);
+      }, 3400);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes && bytes !== 0) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
     }
 
     async function initConfig() {
@@ -569,13 +612,23 @@
       const allApps = await allRes.json();
 
       cartCountEl.textContent = allApps.filter((a) => a.inCart && !a.owned).length;
-      statusSummary.textContent = `عدد العناصر المعروضة: ${apps.length}`;
+      statusSummary.textContent = `عدد العناصر في ZFine: ${apps.length}`;
       renderApps(apps);
     }
 
     function renderApps(apps) {
       if (!apps.length) {
-        appsGrid.innerHTML = `<p>لا توجد نتائج مطابقة للبحث أو التصفية الحالية.</p>`;
+        appsGrid.innerHTML = `
+          <div class="empty-box">
+            <strong>لا توجد ألعاب أو تطبيقات معروضة حاليًا في ZFine</strong>
+            <p style="font-size:0.88rem; color:var(--text-muted);">
+              ابدأ بنشر أول لعبة أو تطبيق مع إرفاق ملفه (apk, ipa, exe, deb أو أي صيغة أخرى).
+            </p>
+            <button class="btn-publish" onclick="document.getElementById('publishModal').classList.add('open')">
+              + نشر الآن في ZFine
+            </button>
+          </div>
+        `;
         return;
       }
 
@@ -603,9 +656,15 @@
             )
             .join("");
 
+          const fileHtml = app.file
+            ? `<div class="file-pill">الملف: ${app.file.originalName} (${formatBytes(app.file.sizeBytes)})</div>`
+            : "";
+
           let actionBtn = "";
-          if (app.owned) {
-            actionBtn = `<button class="btn-owned" onclick="launchApp('${app.title.replace(/'/g, "\\'")}')">تشغيل</button>`;
+          if (app.owned && app.file) {
+            actionBtn = `<a class="btn-owned" href="${app.file.downloadUrl}" download="${app.file.originalName}">تحميل الملف</a>`;
+          } else if (app.owned) {
+            actionBtn = `<span class="btn-owned">في مكتبتي</span>`;
           } else if (app.finalPrice === 0) {
             actionBtn = `<button class="btn-primary" onclick="claimFree(${app.id})">إضافة للمكتبة</button>`;
           } else {
@@ -618,10 +677,11 @@
               <div class="card-body">
                 <div class="meta">
                   <span>${app.category}</span>
-                  <span>★ ${app.rating}</span>
+                  <span>${app.rating}</span>
                 </div>
                 <div style="font-size:0.82rem; color:var(--text-muted);">الناشر: ${app.developer}</div>
                 <div class="os-badges">${osHtml}</div>
+                ${fileHtml}
                 <p class="desc">${app.description}</p>
                 <div class="price-row">
                   <div>${priceHtml}</div>
@@ -649,46 +709,60 @@
       loadApps();
     }
 
-    function launchApp(title) {
-      showToast(`جاري تشغيل "${title}" من مكتبتك...`);
-    }
-
-    // نشر لعبة جديدة
+    // نافذة النشر
     const publishModal = document.getElementById("publishModal");
+    const pubFileInput = document.getElementById("pubFile");
+    const selectedFileInfo = document.getElementById("selectedFileInfo");
+
     document.getElementById("openPublishBtn").addEventListener("click", () => publishModal.classList.add("open"));
     document.getElementById("closePublishBtn").addEventListener("click", () => publishModal.classList.remove("open"));
 
+    pubFileInput.addEventListener("change", () => {
+      const file = pubFileInput.files && pubFileInput.files[0];
+      selectedFileInfo.textContent = file
+        ? `الملف المحدد: ${file.name} (${formatBytes(file.size)})`
+        : "";
+    });
+
     document.getElementById("publishForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const file = pubFileInput.files && pubFileInput.files[0];
+      if (!file) {
+        return showToast("يرجى اختيار ملف اللعبة أو التطبيق أولًا.");
+      }
+
       const checkedPlatforms = Array.from(document.querySelectorAll('input[name="pubPlatform"]:checked')).map(
         (el) => el.value
       );
+      if (!checkedPlatforms.length) {
+        return showToast("اختر نظام تشغيل واحدًا على الأقل.");
+      }
 
-      const payload = {
-        title: document.getElementById("pubTitle").value,
-        developer: document.getElementById("pubDeveloper").value,
-        category: document.getElementById("pubCategory").value,
-        price: document.getElementById("pubPrice").value,
-        discount: document.getElementById("pubDiscount").value,
-        description: document.getElementById("pubDescription").value,
-        platforms: checkedPlatforms
-      };
+      const formData = new FormData();
+      formData.append("title", document.getElementById("pubTitle").value);
+      formData.append("developer", document.getElementById("pubDeveloper").value);
+      formData.append("category", document.getElementById("pubCategory").value);
+      formData.append("price", document.getElementById("pubPrice").value);
+      formData.append("discount", document.getElementById("pubDiscount").value);
+      formData.append("description", document.getElementById("pubDescription").value);
+      formData.append("platforms", JSON.stringify(checkedPlatforms));
+      formData.append("gameFile", file);
 
       const res = await fetch("/api/apps", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: formData
       });
       const data = await res.json();
       if (!res.ok) return showToast(data.message);
 
       publishModal.classList.remove("open");
       e.target.reset();
+      selectedFileInfo.textContent = "";
       showToast(data.message);
       loadApps();
     });
 
-    // نافذة الدفع الحقيقي
+    // نافذة الدفع
     const checkoutModal = document.getElementById("checkoutModal");
     document.getElementById("closeCheckoutBtn").addEventListener("click", () => checkoutModal.classList.remove("open"));
 
