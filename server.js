@@ -1,11 +1,19 @@
 require("dotenv").config();
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
+const multer = require("multer");
 const Stripe = require("stripe");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+const DATA_FILE = path.join(__dirname, "data", "store-data.json");
+const UPLOADS_DIR = path.join(__dirname, "public", "uploads");
+
+fs.mkdirSync(path.join(__dirname, "data"), { recursive: true });
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY || "";
 const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
@@ -13,92 +21,65 @@ const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// تعريف الأنظمة الأربعة والصور المرفقة
+// إعداد multer لقبول أي امتداد ملف في العالم (.apk, .ipa, .exe, .deb, .zip, إلخ)
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOADS_DIR),
+  filename: (req, file, cb) => {
+    const safeOriginal = path
+      .basename(file.originalname)
+      .replace(/[^a-zA-Z0-9._-]/g, "_");
+    const unique = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+    cb(null, `${unique}-${safeOriginal}`);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024 * 1024 } // حد أقصى 2GB لكل ملف (قابل للتعديل)
+});
+
+// الأنظمة الأربعة والصور المرفقة
 const PLATFORMS = {
   android: {
     key: "android",
     label: "أندرويد",
-    image: "https://cdn.imagetourls.com/uploads/tyImg/23HGs00M.png",
-    viewerUrl: "https://imagetourls.com/ar/v?u=https%3A%2F%2Fcdn.imagetourls.com%2Fuploads%2FtyImg%2F23HGs00M.png"
+    image: "https://cdn.imagetourls.com/uploads/tyImg/23HGs00M.png"
   },
   apple: {
     key: "apple",
     label: "آيفون / آيباد / ماك",
-    image: "https://cdn.imagetourls.com/uploads/tyImg/3RHCujb4.webp",
-    viewerUrl: "https://imagetourls.com/ar/v?u=https%3A%2F%2Fcdn.imagetourls.com%2Fuploads%2FtyImg%2F3RHCujb4.webp"
+    image: "https://cdn.imagetourls.com/uploads/tyImg/3RHCujb4.webp"
   },
   windows: {
     key: "windows",
     label: "ويندوز",
-    image: "https://cdn.imagetourls.com/uploads/tyImg/P0gdeGC2.png",
-    viewerUrl: "https://imagetourls.com/ar/v?u=https%3A%2F%2Fcdn.imagetourls.com%2Fuploads%2FtyImg%2FP0gdeGC2.png"
+    image: "https://cdn.imagetourls.com/uploads/tyImg/P0gdeGC2.png"
   },
   linux: {
     key: "linux",
     label: "لينكس",
-    image: "https://cdn.imagetourls.com/uploads/tyImg/wkzzlsZm.jpg",
-    viewerUrl: "https://imagetourls.com/ar/v?u=https%3A%2F%2Fcdn.imagetourls.com%2Fuploads%2FtyImg%2FwkzzlsZm.jpg"
+    image: "https://cdn.imagetourls.com/uploads/tyImg/wkzzlsZm.jpg"
   }
 };
 
-// كتالوج الألعاب والتطبيقات
-let appsCatalog = [
-  {
-    id: 1,
-    title: "Cyber Drift X",
-    developer: "Redline Studio",
-    category: "سباقات",
-    price: 19.99,
-    discount: 25,
-    rating: "4.8",
-    platforms: ["windows", "linux"],
-    owned: false,
-    inCart: false,
-    description: "سباقات عالية السرعة في شوارع مستقبلية مضاءة بالنيون مع طور لعب جماعي."
-  },
-  {
-    id: 2,
-    title: "CodeCraft Pro",
-    developer: "DevForge Labs",
-    category: "إنتاجية",
-    price: 0,
-    discount: 0,
-    rating: "4.9",
-    platforms: ["apple", "windows", "linux"],
-    owned: true,
-    inCart: false,
-    description: "بيئة تطوير وإدارة مشاريع سريعة وخفيفة مع إضافات ذكية."
-  },
-  {
-    id: 3,
-    title: "Echoes of Astral",
-    developer: "Starlight Interactive",
-    category: "مغامرات",
-    price: 29.99,
-    discount: 0,
-    rating: "4.7",
-    platforms: ["android", "apple", "windows"],
-    owned: false,
-    inCart: false,
-    description: "لعبة تقمص أدوار واستكشاف في عوالم فضائية غامضة بقصة تفاعلية."
-  },
-  {
-    id: 4,
-    title: "Pocket Arena Mobile",
-    developer: "Sunset Games",
-    category: "أكشن",
-    price: 9.99,
-    discount: 20,
-    rating: "4.6",
-    platforms: ["android", "apple"],
-    owned: false,
-    inCart: false,
-    description: "معارك سريعة وتحديات أسبوعية مصممة للهواتف والأجهزة اللوحية."
+function loadInitialData() {
+  if (fs.existsSync(DATA_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+      return Array.isArray(parsed.appsCatalog) ? parsed.appsCatalog : [];
+    } catch {
+      return [];
+    }
   }
-];
+  return [];
+}
 
-// تخزين نوايا الدفع المؤقتة (لربطها بالعناصر المشتراة بعد التأكيد)
+let appsCatalog = loadInitialData();
 const pendingPayments = new Map();
+
+function saveCatalog() {
+  fs.writeFileSync(DATA_FILE, JSON.stringify({ appsCatalog }, null, 2), "utf8");
+}
 
 function getFinalPrice(appItem) {
   if (Number(appItem.price) === 0) return 0;
@@ -117,16 +98,15 @@ function serializeApp(item) {
   };
 }
 
-// إعدادات المتجر والأنظمة ومفاتيح الدفع العامة
 app.get("/api/config", (req, res) => {
   res.json({
+    storeName: "ZFine",
     platforms: Object.values(PLATFORMS),
     stripeConfigured: Boolean(stripe),
     stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY || ""
   });
 });
 
-// جلب قائمة الألعاب والتطبيقات مع البحث والتصفية
 app.get("/api/apps", (req, res) => {
   const { q = "", category = "الكل", filter = "all", platform = "all" } = req.query;
   const queryLower = q.trim().toLowerCase();
@@ -146,7 +126,8 @@ app.get("/api/apps", (req, res) => {
       (item) =>
         item.title.toLowerCase().includes(queryLower) ||
         item.developer.toLowerCase().includes(queryLower) ||
-        item.description.toLowerCase().includes(queryLower)
+        item.description.toLowerCase().includes(queryLower) ||
+        (item.file && item.file.originalName.toLowerCase().includes(queryLower))
     );
   }
 
@@ -161,52 +142,76 @@ app.get("/api/apps", (req, res) => {
   res.json(results);
 });
 
-// نشر لعبة أو تطبيق جديد من قِبل المستخدم
-app.post("/api/apps", (req, res) => {
-  const { title, developer, category, price, discount, description, platforms } = req.body;
+// نشر لعبة أو تطبيق جديد مع إلزامية إرفاق ملف بأي صيغة (apk, ipa, exe, deb, ...)
+app.post("/api/apps", upload.single("gameFile"), (req, res) => {
+  try {
+    const { title, developer, category, price, discount, description } = req.body;
+    let rawPlatforms = req.body.platforms;
 
-  if (!title || !title.trim()) {
-    return res.status(400).json({ message: "اسم اللعبة أو التطبيق مطلوب." });
+    if (typeof rawPlatforms === "string") {
+      try {
+        rawPlatforms = JSON.parse(rawPlatforms);
+      } catch {
+        rawPlatforms = rawPlatforms ? [rawPlatforms] : [];
+      }
+    }
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: "اسم اللعبة أو التطبيق مطلوب." });
+    }
+    if (!developer || !developer.trim()) {
+      return res.status(400).json({ message: "اسم الناشر أو المطور مطلوب." });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: "يجب إرفاق ملف اللعبة أو التطبيق قبل النشر." });
+    }
+
+    const validPlatforms = Array.isArray(rawPlatforms)
+      ? rawPlatforms.filter((p) => Boolean(PLATFORMS[p]))
+      : [];
+
+    if (validPlatforms.length === 0) {
+      return res.status(400).json({ message: "يجب اختيار نظام تشغيل واحد على الأقل من الأنظمة الأربعة." });
+    }
+
+    const parsedPrice = Math.max(0, Number(price) || 0);
+    const parsedDiscount = parsedPrice === 0 ? 0 : Math.min(90, Math.max(0, Number(discount) || 0));
+    const ext = path.extname(req.file.originalname).toLowerCase() || "ملف";
+
+    const nextId = appsCatalog.length ? Math.max(...appsCatalog.map((a) => a.id)) + 1 : 1;
+
+    const newApp = {
+      id: nextId,
+      title: title.trim(),
+      developer: developer.trim(),
+      category: (category || "مغامرات").trim(),
+      price: Number(parsedPrice.toFixed(2)),
+      discount: Math.round(parsedDiscount),
+      rating: "جديد",
+      platforms: validPlatforms,
+      owned: true,
+      inCart: false,
+      description: (description || "لعبة منشورة على متجر ZFine.").trim(),
+      file: {
+        originalName: req.file.originalname,
+        extension: ext,
+        sizeBytes: req.file.size,
+        downloadUrl: `/uploads/${req.file.filename}`
+      }
+    };
+
+    appsCatalog.unshift(newApp);
+    saveCatalog();
+
+    res.status(201).json({
+      message: `تم نشر "${newApp.title}" ورفع الملف (${req.file.originalname}) بنجاح في متجر ZFine!`,
+      app: serializeApp(newApp)
+    });
+  } catch (err) {
+    res.status(500).json({ message: `حدث خطأ أثناء النشر: ${err.message}` });
   }
-  if (!developer || !developer.trim()) {
-    return res.status(400).json({ message: "اسم الناشر أو المطور مطلوب." });
-  }
-
-  const validPlatforms = Array.isArray(platforms)
-    ? platforms.filter((p) => Boolean(PLATFORMS[p]))
-    : [];
-
-  if (validPlatforms.length === 0) {
-    return res.status(400).json({ message: "يجب اختيار نظام تشغيل واحد على الأقل من الأنظمة الأربعة." });
-  }
-
-  const parsedPrice = Math.max(0, Number(price) || 0);
-  const parsedDiscount = parsedPrice === 0 ? 0 : Math.min(90, Math.max(0, Number(discount) || 0));
-
-  const nextId = appsCatalog.length ? Math.max(...appsCatalog.map((a) => a.id)) + 1 : 1;
-
-  const newApp = {
-    id: nextId,
-    title: title.trim(),
-    developer: developer.trim(),
-    category: (category || "مغامرات").trim(),
-    price: Number(parsedPrice.toFixed(2)),
-    discount: Math.round(parsedDiscount),
-    rating: "جديد",
-    platforms: validPlatforms,
-    owned: true, // صاحب النشر يمتلك لعبته تلقائيًا
-    inCart: false,
-    description: (description || "لعبة منشورة حديثًا عبر المتجر.").trim()
-  };
-
-  appsCatalog.unshift(newApp);
-  res.status(201).json({
-    message: `تم نشر "${newApp.title}" بنجاح على الأنظمة المحددة!`,
-    app: serializeApp(newApp)
-  });
 });
 
-// إضافة أو إزالة من السلة
 app.post("/api/apps/:id/cart", (req, res) => {
   const id = Number(req.params.id);
   const item = appsCatalog.find((a) => a.id === id);
@@ -217,10 +222,10 @@ app.post("/api/apps/:id/cart", (req, res) => {
   }
 
   item.inCart = !item.inCart;
+  saveCatalog();
   res.json(serializeApp(item));
 });
 
-// إضافة عنصر مجاني مباشرة إلى المكتبة
 app.post("/api/apps/:id/claim-free", (req, res) => {
   const id = Number(req.params.id);
   const item = appsCatalog.find((a) => a.id === id);
@@ -231,10 +236,10 @@ app.post("/api/apps/:id/claim-free", (req, res) => {
 
   item.owned = true;
   item.inCart = false;
-  res.json({ message: `تمت إضافة "${item.title}" المجانية إلى مكتبتك.` });
+  saveCatalog();
+  res.json({ message: `تمت إضافة "${item.title}" المجانية إلى مكتبتك في ZFine.` });
 });
 
-// إنشاء عملية دفع حقيقية (Stripe PaymentIntent) للسلة أو لعنصر محدد
 app.post("/api/payments/create-intent", async (req, res) => {
   const { appId } = req.body || {};
 
@@ -252,7 +257,6 @@ app.post("/api/payments/create-intent", async (req, res) => {
   const amountInCents = Math.round(totalAmount * 100);
   const itemIds = targetItems.map((i) => i.id);
 
-  // إذا لم يُضبط STRIPE_SECRET_KEY بعد، نعيد معرف تجريبي مؤقت مع توضيح الحالة
   if (!stripe) {
     const mockPaymentId = "sim_" + crypto.randomBytes(8).toString("hex");
     pendingPayments.set(mockPaymentId, { itemIds, totalAmount, simulated: true });
@@ -273,7 +277,7 @@ app.post("/api/payments/create-intent", async (req, res) => {
       automatic_payment_methods: { enabled: true },
       metadata: {
         appIds: itemIds.join(","),
-        store: "NexusStore"
+        store: "ZFine"
       }
     });
 
@@ -292,7 +296,6 @@ app.post("/api/payments/create-intent", async (req, res) => {
   }
 });
 
-// تأكيد الدفع وإضافة الألعاب إلى المكتبة فقط بعد نجاح الدفع
 app.post("/api/payments/confirm", async (req, res) => {
   const { paymentId } = req.body || {};
   const record = pendingPayments.get(paymentId);
@@ -324,12 +327,13 @@ app.post("/api/payments/confirm", async (req, res) => {
     }
   });
 
+  saveCatalog();
   pendingPayments.delete(paymentId);
 
   res.json({
     message: record.simulated
-      ? `تمت محاكاة دفع $${record.totalAmount.toFixed(2)} وإضافة الألعاب إلى مكتبتك (فعّل STRIPE_SECRET_KEY للدفع الحقيقي).`
-      : `تم تأكيد الدفع الحقيقي ($${record.totalAmount.toFixed(2)}) وإضافة الألعاب إلى مكتبتك!`
+      ? `تمت محاكاة دفع $${record.totalAmount.toFixed(2)} وإضافة الألعاب إلى مكتبتك في ZFine.`
+      : `تم تأكيد الدفع الحقيقي ($${record.totalAmount.toFixed(2)}) وإضافة الألعاب إلى مكتبتك في ZFine!`
   });
 });
 
@@ -338,5 +342,5 @@ app.get("*", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`المتجر يعمل على http://localhost:${PORT}`);
+  console.log(`متجر ZFine يعمل على http://localhost:${PORT}`);
 });
