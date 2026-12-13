@@ -1,13 +1,15 @@
 {
-  "name": "steam-like-store",
-  "version": "1.0.0",
-  "description": "متجر تطبيقات وألعاب بنمط شبيه بستيم",
+  "name": "steam-like-store-real-payments",
+  "version": "1.1.0",
+  "description": "متجر تطبيقات وألعاب بنمط شبيه بستيم مع نشر الألعاب ودعم 4 أنظمة ودفع حقيقي",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "stripe": "^17.5.0"
   }
 }
